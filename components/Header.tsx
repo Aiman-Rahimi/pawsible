@@ -50,7 +50,8 @@ export default function Header({ viewer }: { viewer: Viewer }) {
     { href: "/pets", label: t("nav.adopt") },
     { href: "/match", label: t("nav.match") },
     { href: "/shelters", label: t("nav.shelters") },
-    { href: "/rewards", label: t("nav.rewards") },
+    { href: "/guide", label: t("nav.guide") },
+    { href: "/community", label: t("nav.community") },
     ...(staff ? [{ href: "/dashboard", label: t("nav.dashboard") }] : []),
   ];
   const current = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" : undefined);
@@ -114,6 +115,7 @@ export default function Header({ viewer }: { viewer: Viewer }) {
               <>
                 <Link href="/favorites">{t("nav.saved")}</Link>
                 {!staff && <Link href="/adoption/mine">{t("nav.my_applications")}</Link>}
+                <Link href="/rewards">{t("nav.rewards")}</Link>
               </>
             ) : (
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>

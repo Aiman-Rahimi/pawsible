@@ -13,6 +13,7 @@ export default function HeartButton({ petId, petName, saved: initial, className 
   const { status } = useSession();
   const [saved, setSaved] = useState(initial);
   const [busy, setBusy] = useState(false);
+  const [pop, setPop] = useState(0);
 
   const toggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -25,6 +26,7 @@ export default function HeartButton({ petId, petName, saved: initial, className 
     setBusy(true);
     const next = !saved;
     setSaved(next);
+    if (next) setPop((p) => p + 1);
     const res = await fetch(`/api/favorites/${petId}`, { method: next ? "POST" : "DELETE" }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
@@ -38,7 +40,8 @@ export default function HeartButton({ petId, petName, saved: initial, className 
 
   return (
     <button type="button" className={className} aria-pressed={saved} aria-label={t(saved ? "saved.unsave" : "saved.save", { name: petName })} onClick={toggle}>
-      <Heart size={20} />
+      <span key={pop} className={pop ? "heart-ico pop" : "heart-ico"}><Heart size={20} /></span>
+      {pop > 0 && <span key={`b${pop}`} className="heart-burst" aria-hidden />}
     </button>
   );
 }

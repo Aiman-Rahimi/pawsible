@@ -24,8 +24,9 @@ export default function Footer({ t }: { t: T }) {
             <h3>{t("footer.explore")}</h3>
             <ul>
               <li><Link href="/shelters">{t("nav.shelters")}</Link></li>
+              <li><Link href="/guide">{t("nav.guide")}</Link></li>
+              <li><Link href="/community">{t("nav.community")}</Link></li>
               <li><Link href="/rewards">{t("nav.rewards")}</Link></li>
-              <li><Link href="/pets?status=ADOPTED">{t("footer.happy_tails")}</Link></li>
             </ul>
           </div>
           <div>

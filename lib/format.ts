@@ -52,5 +52,8 @@ export function formatNumber(n: number, locale: Locale) {
 /** "Lisbon, Portugal", but just "Singapore" when the city and country share a name. */
 export function placeName(city: string, country: string, locale: Locale) {
   const c = countryName(country, locale);
-  return c === city ? city : `${city}, ${c}`;
+  if (c === city) return city;
+  // City-states such as Singapore: show the name once, in the reader's language.
+  if (countryName(country, "en") === city) return c;
+  return `${city}, ${c}`;
 }

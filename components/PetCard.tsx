@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import HeartButton from "@/components/HeartButton";
 import { formatAge, placeName } from "@/lib/format";
 import type { Locale, T } from "@/lib/i18n";
@@ -20,6 +20,12 @@ export default function PetCard({ pet, saved, t, locale, priority, showNew = tru
           {pet.status === "PENDING" && <span className="status hold">{t("status.PENDING")}</span>}
           {pet.status === "ADOPTED" && <span className="status adopted">{t("status.ADOPTED")}</span>}
           {isNew && <span className="status new">{t("pet.new")}</span>}
+          <span className="pet-hover" aria-hidden>
+            {pet.traits.slice(0, 3).map((tr) => (
+              <span key={tr} className="chip">{t(`trait.${tr}`) === `trait.${tr}` ? tr : t(`trait.${tr}`)}</span>
+            ))}
+            <span className="pet-meet">{t("deck.meet", { name: pet.name })} <ArrowRight size={16} /></span>
+          </span>
         </div>
         <h3 className="name">{pet.name}</h3>
         <p className="meta">

@@ -41,17 +41,17 @@ const pets: SeedPet[] = [
   { key: "biscuit", name: "Biscuit", species: "Dog", breed: "Corgi mix", age: 0.5, weight: 6, gender: "Male", color: "Red and white", traits: ["Playful", "Curious", "Energetic"], kids: true, pets: true, trained: false, neut: false, shelter: "table-bay-welfare", img: "1537151608828-ea2b11777ee8", days: 4, about: "Biscuit is a puppy and acts like one. Toilet training is going well but not finished. He will need puppy classes and someone home for most of the day." },
   { key: "sumo", name: "Sumo", species: "Dog", breed: "French Bulldog", age: 6, weight: 13, gender: "Male", color: "Cream", traits: ["Calm", "Gentle", "Lazy"], kids: true, pets: true, trained: true, shelter: "setagaya-pet-home", img: "1583512603805-3cc6b41f3edb", days: 12, about: "Sumo's ideal day is a walk around the block and a long nap on the cool kitchen floor. Gentle with children and other dogs." },
   { key: "nori", name: "Nori", species: "Cat", breed: "Tabby", age: 2, weight: 4, gender: "Female", color: "Brown tabby", traits: ["Curious", "Playful"], kids: true, pets: false, trained: true, shelter: "setagaya-pet-home", img: "1574158622682-e40e69881006", days: 15, about: "Nori talks to the birds outside her window all day. She prefers to be the only cat." },
-  { key: "snow", name: "Snow", species: "Cat", breed: "Maine Coon", age: 4, weight: 6.5, gender: "Female", color: "White", traits: ["Gentle", "Quiet", "Independent"], kids: false, pets: true, trained: true, shelter: "kreuzberg-tierhilfe", img: "1606214174585-fe31582dc6ee", days: 20, about: "Snow is calm and a little reserved with strangers. Her long coat needs brushing a few times a week. A quiet adult home would suit her best." },
+  { key: "snow", name: "Snow", species: "Cat", breed: "Maine Coon", age: 4, weight: 6.5, gender: "Female", color: "White", traits: ["Gentle", "Quiet", "Independent"], kids: false, pets: true, trained: true, shelter: "kreuzberg-tierhilfe", img: "1606214174585-fe31582dc6ee", days: 120, about: "Snow is calm and a little reserved with strangers. Her long coat needs brushing a few times a week. A quiet adult home would suit her best." },
   { key: "rocco", name: "Rocco", species: "Dog", breed: "French Bulldog", age: 3, weight: 12, gender: "Male", color: "Blue fawn", traits: ["Friendly", "Playful"], kids: true, pets: true, trained: true, shelter: "red-hook-rescue", img: "1598133894008-61f7fdb8cc3a", days: 7, about: "Rocco was surrendered when his family's building banned dogs. He walks well on a lead and loves the dog park." },
   { key: "sky", name: "Sky", species: "Dog", breed: "Australian Shepherd mix", age: 2, weight: 20, gender: "Female", color: "Blue merle", traits: ["Energetic", "Clever", "Active"], kids: true, pets: true, trained: true, shelter: "vila-amigos", img: "1587300003388-59208cc962cb", days: 10, about: "Sky needs a job. Running, agility or a long hike every day. She would not be happy left alone in a flat." },
   { key: "goldie", name: "Goldie", species: "Dog", breed: "Golden Retriever", age: 1.5, weight: 26, gender: "Female", color: "Golden", traits: ["Gentle", "Friendly", "Playful"], kids: true, pets: true, trained: true, shelter: "fitzroy-pet-haven", img: "1552053831-71594a27632d", status: "ADOPTED", days: 70, about: "Goldie carries something in her mouth everywhere she goes. She has found her family." },
   { key: "kaiser", name: "Kaiser", species: "Dog", breed: "German Shepherd", age: 5, weight: 34, gender: "Male", color: "Black and tan", traits: ["Loyal", "Protective", "Active"], kids: true, pets: false, trained: true, shelter: "kreuzberg-tierhilfe", img: "1589941013453-ec89f33b5e95", status: "PENDING", days: 30, about: "Kaiser is on hold while he recovers from a small operation. He needs an experienced owner and a home without other dogs." },
   { key: "yuki", name: "Yuki", species: "Cat", breed: "British Shorthair", age: 1, weight: 3.8, gender: "Female", color: "White", traits: ["Playful", "Chatty"], kids: true, pets: true, trained: true, shelter: "setagaya-pet-home", img: "1561948955-570b270e7c36", days: 8, about: "Yuki will tell you about her day, loudly. Happy with children and gets on with other cats." },
   { key: "scout", name: "Scout", species: "Dog", breed: "Beagle", age: 3, weight: 11, gender: "Male", color: "Tricolour", traits: ["Curious", "Friendly", "Merry"], kids: true, pets: true, trained: true, shelter: "red-hook-rescue", img: "1543466835-00a7907e9de1", days: 14, about: "Scout follows his nose. He needs a secure garden and recall practice, and he loves every person he meets." },
-  { key: "cocoa", name: "Cocoa", species: "Dog", breed: "Labrador Retriever", age: 6, weight: 30, gender: "Female", color: "Chocolate", traits: ["Gentle", "Calm", "Friendly"], kids: true, pets: true, trained: true, shelter: "hackney-rehoming", img: "1518717758536-85ae29035b6d", days: 18, about: "Cocoa is a sensible older Labrador who already knows the house rules. Great with children and other dogs." },
+  { key: "cocoa", name: "Cocoa", species: "Dog", breed: "Labrador Retriever", age: 6, weight: 30, gender: "Female", color: "Chocolate", traits: ["Gentle", "Calm", "Friendly"], kids: true, pets: true, trained: true, shelter: "hackney-rehoming", img: "1518717758536-85ae29035b6d", days: 75, about: "Cocoa is a sensible older Labrador who already knows the house rules. Great with children and other dogs." },
   { key: "tiger", name: "Tiger", species: "Cat", breed: "Tabby", age: 8, weight: 5.2, gender: "Male", color: "Brown tabby", traits: ["Mellow", "Independent"], kids: false, pets: false, trained: true, shelter: "alfama-animais", img: "1495360010541-f48722b34f7d", status: "ADOPTED", days: 95, about: "Tiger spent years on the steps of the old town. He now has a sofa of his own." },
   { key: "leo", name: "Leo", species: "Cat", breed: "Maine Coon mix", age: 3, weight: 6, gender: "Male", color: "Ginger", traits: ["Curious", "Affectionate"], kids: true, pets: true, trained: true, shelter: "ngong-road-rescue", img: "1573865526739-10659fec78a5", days: 11, about: "Leo is a big, soft ginger who loves being brushed. He was found as a kitten near Ngong Road." },
-  { key: "sunny", name: "Sunny", species: "Cat", breed: "Domestic Shorthair", age: 10, weight: 5.5, gender: "Female", color: "Orange", traits: ["Calm", "Relaxed", "Cuddly"], kids: true, pets: true, trained: true, shelter: "kampung-paws", img: "1519052537078-e6302a4968d4", days: 25, about: "Sunny is a senior lady who wants a warm spot and a kind person. She has a thyroid condition, managed with a daily tablet." },
+  { key: "sunny", name: "Sunny", species: "Cat", breed: "Domestic Shorthair", age: 10, weight: 5.5, gender: "Female", color: "Orange", traits: ["Calm", "Relaxed", "Cuddly"], kids: true, pets: true, trained: true, shelter: "kampung-paws", img: "1519052537078-e6302a4968d4", days: 190, about: "Sunny is a senior lady who wants a warm spot and a kind person. She has a thyroid condition, managed with a daily tablet." },
   { key: "cotton", name: "Cotton", species: "Rabbit", breed: "Domestic rabbit", age: 1, weight: 2, gender: "Female", color: "White", traits: ["Gentle", "Curious"], kids: true, pets: true, trained: true, shelter: "tiong-bahru-animal-house", img: "1585110396000-c9ffd4e4b308", days: 6, about: "Cotton is litter trained and loves exploring. Rabbits are social, so we would love her to go to a home with another rabbit." },
   { key: "butterscotch", name: "Butterscotch", species: "Rabbit", breed: "Holland Lop", age: 2, weight: 1.8, gender: "Male", color: "Fawn", traits: ["Calm", "Cuddly"], kids: true, pets: true, trained: true, shelter: "hackney-rehoming", img: "1452857297128-d9c29adba80b", days: 16, about: "Butterscotch is unusually relaxed about being handled. He needs space to run every day, not just a hutch." },
   { key: "peanut", name: "Peanut", species: "Small pet", breed: "Syrian hamster", age: 0.5, weight: 0.15, gender: "Male", color: "Golden", traits: ["Curious"], kids: true, pets: false, trained: false, vacc: false, neut: false, shelter: "kampung-paws", img: "1425082661705-1834bfd09dca", days: 2, about: "Peanut is awake in the evening and asleep all day. Syrian hamsters live alone, so he needs his own large cage." },
@@ -65,9 +65,23 @@ const pets: SeedPet[] = [
   { key: "miso-mochi", name: "Miso and Mochi", species: "Small pet", breed: "Guinea pigs, bonded pair", age: 1.5, weight: 1, gender: "Unknown", color: "Brown and white", traits: ["Social", "Gentle"], kids: true, pets: false, trained: false, vacc: false, neut: false, shelter: "kreuzberg-tierhilfe", img: "1548767797-d8c844163c4c", days: 7, about: "Miso and Mochi are a bonded pair and will only be adopted together. They whistle when the fridge opens." },
   { key: "bean", name: "Bean", species: "Dog", breed: "Golden Retriever", age: 0.25, weight: 6, gender: "Male", color: "Cream", traits: ["Playful", "Curious"], kids: true, pets: true, trained: false, neut: false, shelter: "kampung-paws", img: "1591160690555-5debfba289f0", days: 0, about: "Bean arrived this week. He is three months old and will need puppy training and patience." },
   { key: "clover", name: "Clover", species: "Rabbit", breed: "Mini Lop", age: 1, weight: 1.6, gender: "Female", color: "White and fawn", traits: ["Curious", "Playful"], kids: true, pets: true, trained: true, shelter: "tiong-bahru-animal-house", img: "1535241749838-299277b6305f", days: 10, about: "Clover does zoomies around the garden every morning. Already spayed and vaccinated." },
-  { key: "hugo", name: "Hugo", species: "Rabbit", breed: "Netherland Dwarf", age: 3, weight: 1.1, gender: "Male", color: "Agouti", traits: ["Shy", "Calm"], kids: false, pets: true, trained: true, shelter: "setagaya-pet-home", img: "1589952283406-b53a7d1347e8", days: 17, about: "Hugo is shy at first and needs a quiet home where he can come to you in his own time." },
-  { key: "ash", name: "Ash", species: "Cat", breed: "Tabby", age: 6, weight: 4.6, gender: "Male", color: "Grey tabby", traits: ["Calm", "Independent"], kids: false, pets: true, trained: true, shelter: "red-hook-rescue", img: "1478098711619-5ab0b478d6e6", days: 28, about: "Ash is a quiet observer. He likes company but not being picked up." },
+  { key: "hugo", name: "Hugo", species: "Rabbit", breed: "Netherland Dwarf", age: 3, weight: 1.1, gender: "Male", color: "Agouti", traits: ["Shy", "Calm"], kids: false, pets: true, trained: true, shelter: "setagaya-pet-home", img: "1589952283406-b53a7d1347e8", days: 96, about: "Hugo is shy at first and needs a quiet home where he can come to you in his own time." },
+  { key: "ash", name: "Ash", species: "Cat", breed: "Tabby", age: 6, weight: 4.6, gender: "Male", color: "Grey tabby", traits: ["Calm", "Independent"], kids: false, pets: true, trained: true, shelter: "red-hook-rescue", img: "1478098711619-5ab0b478d6e6", days: 140, about: "Ash is a quiet observer. He likes company but not being picked up." },
   { key: "willow", name: "Willow", species: "Cat", breed: "Tabby and white", age: 0.5, weight: 2, gender: "Female", color: "Brown tabby and white", traits: ["Shy", "Curious"], kids: false, pets: true, trained: true, neut: false, shelter: "table-bay-welfare", img: "1535268647677-300dbf3d78d1", days: 12, about: "Willow is warming up to people slowly. A calm home with an older, friendly cat would help her confidence." },
+  { key: "blue", name: "Blue", species: "Cat", breed: "Siamese mix", age: 11, weight: 4.2, gender: "Male", color: "Seal point", traits: ["Chatty", "Affectionate", "Calm"], kids: false, pets: false, trained: true, shelter: "kampung-paws", img: "1472491235688-bdc81a63246e", days: 160, about: "Blue is a senior with a lot to say. His owner went into care, and he has waited longer than anyone here. He wants a quiet home, a warm lap and no other cats." },
+  { key: "buddy", name: "Buddy", species: "Dog", breed: "Labrador mix", age: 9, weight: 28, gender: "Male", color: "Yellow", traits: ["Gentle", "Calm", "Loyal"], kids: true, pets: true, trained: true, shelter: "table-bay-welfare", img: "1592754862816-1a21a4ea2281", days: 210, about: "Buddy is grey around the muzzle and slow on the stairs, but he still brings you his lead every morning. People walk past him for the puppies. He would make someone a very easy friend." },
+  { key: "teddy", name: "Teddy", species: "Dog", breed: "Golden Retriever mix", age: 0.3, weight: 6, gender: "Male", color: "Cream", traits: ["Playful", "Curious", "Friendly"], kids: true, pets: true, trained: false, neut: false, shelter: "vila-amigos", img: "1600804340584-c7db2eacf0bf", featured: true, days: 2, about: "Teddy is a fluffy puppy who has just finished his first vaccines. He will need training, chew toys and someone home for most of the day." },
+  { key: "button", name: "Button", species: "Cat", breed: "Domestic Shorthair", age: 0.25, weight: 1, gender: "Female", color: "Tabby and white", traits: ["Playful", "Cuddly"], kids: true, pets: true, trained: true, neut: false, shelter: "fitzroy-pet-haven", img: "1533743983669-94fa5c4338ec", featured: true, days: 4, about: "Button is tiny, fearless and purrs the moment you pick her up. She is used to children and a friendly dog." },
+  { key: "domino", name: "Domino", species: "Dog", breed: "Jack Russell mix", age: 2, weight: 8, gender: "Male", color: "White and black", traits: ["Friendly", "Playful"], kids: true, pets: true, trained: true, shelter: "red-hook-rescue", img: "1601758124510-52d02ddb7cbd", status: "ADOPTED", days: 40, about: "Domino found his people. He now has a sofa, two humans and a lot of tennis balls." },
+  { key: "maple", name: "Maple", species: "Dog", breed: "Golden Retriever", age: 3, weight: 27, gender: "Female", color: "Golden", traits: ["Gentle", "Friendly"], kids: true, pets: true, trained: true, shelter: "kampung-paws", img: "1558788353-f76d92427f16", status: "ADOPTED", days: 45, about: "Maple has gone home to a family with a garden and two very happy children." },
+  { key: "luna", name: "Luna", species: "Cat", breed: "Tabby", age: 2, weight: 3.9, gender: "Female", color: "Brown tabby", traits: ["Shy", "Cuddly"], kids: false, pets: true, trained: true, shelter: "hackney-rehoming", img: "1494256997604-768d1f608cac", status: "ADOPTED", days: 50, about: "Luna was the shyest cat in the cattery. She now has a home and a favourite blanket." },
+  { key: "noodle", name: "Noodle", species: "Dog", breed: "Dachshund mix", age: 4, weight: 7, gender: "Male", color: "Red", traits: ["Funny", "Affectionate"], kids: true, pets: true, trained: true, shelter: "fitzroy-pet-haven", img: "1588943211346-0908a1fb0b01", status: "ADOPTED", days: 55, about: "Noodle has gone home and is reportedly in charge of the garden." },
+  { key: "pearl", name: "Pearl", species: "Cat", breed: "Domestic Shorthair", age: 0.4, weight: 1.8, gender: "Female", color: "White", traits: ["Playful", "Curious"], kids: true, pets: true, trained: true, shelter: "kreuzberg-tierhilfe", img: "1520315342629-6ea920342047", status: "ADOPTED", days: 60, about: "Pearl has found a home with a calm older cat to learn from." },
+  { key: "bonnie-clyde", name: "Bonnie and Clyde", species: "Dog", breed: "Labradoodle and Labrador, bonded pair", age: 5, weight: 25, gender: "Unknown", color: "Cream and black", traits: ["Loyal", "Friendly"], kids: true, pets: true, trained: true, shelter: "setagaya-pet-home", img: "1504595403659-9088ce801e29", status: "ADOPTED", days: 70, about: "Bonnie and Clyde were adopted together, as they should be." },
+  { key: "basil", name: "Basil", species: "Cat", breed: "Tabby", age: 7, weight: 5, gender: "Male", color: "Brown tabby", traits: ["Calm", "Independent"], kids: true, pets: false, trained: true, shelter: "alfama-animais", img: "1517451330947-7809dead78d5", status: "ADOPTED", days: 80, about: "Basil has a home with a basket in every room." },
+  { key: "cloud", name: "Cloud", species: "Dog", breed: "Samoyed", age: 3, weight: 21, gender: "Female", color: "White", traits: ["Friendly", "Active"], kids: true, pets: true, trained: true, shelter: "table-bay-welfare", img: "1596492784531-6e6eb5ea9993", status: "ADOPTED", days: 85, about: "Cloud now runs on the beach every morning with her new family." },
+  { key: "pip", name: "Pip", species: "Cat", breed: "Domestic Shorthair", age: 2, weight: 4.1, gender: "Male", color: "Tabby and white", traits: ["Chatty", "Friendly"], kids: true, pets: true, trained: true, shelter: "ngong-road-rescue", img: "1543852786-1cf6624b9987", status: "ADOPTED", days: 90, about: "Pip went home and still greets everyone at the door." },
+  { key: "toby", name: "Toby", species: "Dog", breed: "Labrador Retriever", age: 1, weight: 24, gender: "Male", color: "Yellow", traits: ["Playful", "Friendly", "Energetic"], kids: true, pets: true, trained: true, shelter: "vila-amigos", img: "1537204696486-967f1b7198c8", status: "ADOPTED", days: 100, about: "Toby has a family who runs, swims and takes him everywhere." },
 ];
 
 const people = [
@@ -80,6 +94,16 @@ const people = [
   { key: "aisyah", email: "aisyah@example.com", name: "Nur Aisyah Rahman", role: "ADOPTER" as const, pw: "user123" },
   { key: "lucas", email: "lucas@example.com", name: "Lucas Ferreira", role: "ADOPTER" as const, pw: "user123" },
   { key: "amara", email: "amara@example.com", name: "Amara Okafor", role: "ADOPTER" as const, pw: "user123" },
+  { key: "jordan", email: "jordan@example.com", name: "Jordan Brooks", role: "ADOPTER" as const, pw: "user123" },
+  { key: "farah", email: "farah@example.com", name: "Farah Aziz", role: "ADOPTER" as const, pw: "user123" },
+  { key: "oliver", email: "oliver@example.com", name: "Oliver Hughes", role: "ADOPTER" as const, pw: "user123" },
+  { key: "priya", email: "priya@example.com", name: "Priya Nair", role: "ADOPTER" as const, pw: "user123" },
+  { key: "emma", email: "emma@example.com", name: "Emma Schulz", role: "ADOPTER" as const, pw: "user123" },
+  { key: "kenji", email: "kenji@example.com", name: "Kenji Watanabe", role: "ADOPTER" as const, pw: "user123" },
+  { key: "sofia", email: "sofia@example.com", name: "Sofia Martins", role: "ADOPTER" as const, pw: "user123" },
+  { key: "thandi", email: "thandi@example.com", name: "Thandi Mokoena", role: "ADOPTER" as const, pw: "user123" },
+  { key: "daniel", email: "daniel@example.com", name: "Daniel Mwangi", role: "ADOPTER" as const, pw: "user123" },
+  { key: "ana", email: "ana@example.com", name: "Ana Ribeiro", role: "ADOPTER" as const, pw: "user123" },
 ];
 
 type SeedRequest = { id: string; who: string; pet: string; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; days: number; decided?: number; homeType: string; hasYard: boolean; message: string; experience?: string; note?: string };
@@ -97,6 +121,22 @@ const requests: SeedRequest[] = [
   { id: "seed-req-10", who: "aisyah", pet: "kiwi", status: "PENDING", days: 0, homeType: "Condo", hasYard: false, message: "Kiwi would have my older cat Comel to play with. They would be great friends." },
   { id: "seed-req-11", who: "haruto", pet: "sumo", status: "REJECTED", days: 40, decided: 35, homeType: "Apartment", hasYard: false, message: "I would love to give Sumo a calm home.", note: "Sumo needs a home where someone is in during the day." },
 ];
+
+function activityExtra() {
+  const rows: (typeof activity)[number][] = [];
+  adoptions.forEach(([who, pet, req, dec, , , , story], i) => {
+    rows.push(
+      { who, type: "PROFILE_COMPLETE", points: 50, days: req + 3 },
+      { who, type: "FIRST_REQUEST", points: 100, days: req },
+      { who, type: "REQUEST_APPROVED", points: 200, days: dec, meta: { requestId: `seed-req-a${i + 1}`, petId: pet } },
+      { who, type: "REVIEW_LEFT", points: 25, days: story, meta: { petId: pet } },
+    );
+    // Some people come back more often than others, so the ranking is not a tie.
+    const visits = [14, 9, 22, 5, 17, 11, 3, 26, 8, 12][i] ?? 0;
+    for (let d = 1; d <= visits; d++) rows.push({ who, type: "DAILY_VISIT", points: 5, days: d });
+  });
+  return rows;
+}
 
 const activity: { who: string; type: Prisma.ActivityLogCreateManyInput["type"]; points: number; days: number; meta?: Record<string, string> }[] = [
   { who: "alice", type: "PROFILE_COMPLETE", points: 50, days: 40 },
@@ -120,6 +160,20 @@ const activity: { who: string; type: Prisma.ActivityLogCreateManyInput["type"]; 
   { who: "amara", type: "PROFILE_COMPLETE", points: 50, days: 12 },
   { who: "amara", type: "FIRST_REQUEST", points: 100, days: 5 },
 ];
+
+
+const adoptions = [
+  ["jordan", "domino", 9, 3, "Apartment", false, "We both work hybrid and walk in Prospect Park every day. A small dog who likes people would be perfect.", 1, "Domino has met every neighbour on our block and decided they are all his friends. He sleeps between us and steals socks. Best decision we ever made."],
+  ["farah", "maple", 12, 6, "House", true, "We have a garden, two kids aged 7 and 10 and my mother at home during the day.", 2, "Maple waits by the gate every afternoon for the school bus. My kids read to her at night and she falls asleep halfway through every story."],
+  ["oliver", "luna", 15, 9, "Apartment", false, "Quiet flat, I work from home, and I am happy to give a shy cat all the time she needs.", 4, "Luna hid under the bed for the first four days. On day five she climbed onto my desk during a meeting and has been there ever since."],
+  ["priya", "noodle", 20, 13, "House", true, "Small fenced garden, no stairs, and I have had dachshunds before.", 6, "Noodle has taken over the sunny spot in the kitchen and barks at exactly one pigeon. We love him to bits."],
+  ["emma", "pearl", 24, 17, "Apartment", false, "My older cat Fritz is very gentle and has lived with kittens before.", 10, "Pearl follows Fritz everywhere, copying everything he does. He pretends to be annoyed but grooms her every evening."],
+  ["kenji", "bonnie-clyde", 30, 21, "House", true, "We have room for two dogs and I would never want to split a bonded pair.", 12, "Bonnie and Clyde do everything together, including stealing the same slipper. Our neighbours call them the twins."],
+  ["sofia", "basil", 36, 28, "Apartment", false, "A calm older cat would suit our flat and our routine.", 18, "Basil has claimed a basket in every room. He is the calmest member of the family and sits with my grandmother while she reads."],
+  ["thandi", "cloud", 44, 35, "House", true, "We live near the beach and run every morning.", 22, "Cloud runs on the beach with us every morning and then sleeps until lunch. She has completely changed our routine, for the better."],
+  ["daniel", "pip", 50, 42, "Apartment", false, "First cat for us, we have read everything and set up a quiet room.", 30, "Pip greets everyone at the door and tells them about his day. Our first cat, and definitely not our last."],
+  ["ana", "toby", 58, 50, "House", true, "We hike every weekend and have a big garden.", 36, "Toby has been on twelve hikes with us and swam in every river he could find. He is the happiest dog I know."],
+] as const;
 
 async function main() {
   const hashes = { admin123: await bcrypt.hash("admin123", 12), user123: await bcrypt.hash("user123", 12) };
@@ -150,9 +204,14 @@ async function main() {
       featured: p.featured ?? false, status: p.status ?? "AVAILABLE", locationId: shelterIds[p.shelter],
       shelterId: p.key.length % 2 ? users.sarah : users.james,
     };
-    await prisma.pet.upsert({ where: { id }, update: data, create: { id, ...data, createdAt: daysAgo(p.days) } });
+    await prisma.pet.upsert({ where: { id }, update: { ...data, createdAt: daysAgo(p.days) }, create: { id, ...data, createdAt: daysAgo(p.days) } });
     petIds[p.key] = id;
   }
+
+  for (const [i, [who, pet, req, dec, homeType, hasYard, message]] of adoptions.entries()) {
+    requests.push({ id: `seed-req-a${i + 1}`, who, pet, status: "APPROVED", days: req, decided: dec, homeType, hasYard, message, note: "Lovely home. Enjoy every day together." });
+  }
+  activity.push(...activityExtra());
 
   for (const r of requests) {
     const data = {
@@ -179,10 +238,11 @@ async function main() {
     await prisma.user.update({ where: { id: users[key] }, data: { points, rewardTier: tiers.find(([min]) => points >= min)![1] } });
   }
 
-  const updates = [
+  const updates: { id: string; who: string; pet: string; days: number; comment: string }[] = [
     { id: "seed-update-goldie", who: "bob", pet: "goldie", days: 20, comment: "Goldie has settled in brilliantly. She sleeps at the foot of our son's bed and still carries a toy everywhere. Thank you for matching us." },
     { id: "seed-update-tiger", who: "haruto", pet: "tiger", days: 8, comment: "Tiger took a week to come out from under the sofa. Now he owns the window seat and greets me every evening." },
   ];
+  updates.push(...adoptions.map(([who, pet, , , , , , days, comment]) => ({ id: `seed-update-${pet}`, who, pet, days, comment })));
   for (const u of updates) {
     const data = { userId: users[u.who], petId: petIds[u.pet], comment: u.comment, createdAt: daysAgo(u.days) };
     await prisma.review.upsert({ where: { id: u.id }, update: data, create: { id: u.id, ...data } });

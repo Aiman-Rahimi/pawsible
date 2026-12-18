@@ -1,45 +1,38 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Gabarito } from "next/font/google";
 import "./globals.css";
-import { Providers } from "@/components/Providers";
-import { Navbar } from "@/components/Navbar";
+import Providers from "@/components/Providers";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { getT } from "@/lib/i18n/server";
+import { dictionary } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Pawsible - Find Your Perfect Pet",
-  description: "Connect with pets who need a forever home.",
-};
+const display = Gabarito({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
+const body = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: { default: t("meta.title"), template: "%s · Pawsible" },
+    description: t("meta.description"),
+    metadataBase: new URL(process.env.NEXTAUTH_URL ?? "http://localhost:3100"),
+    openGraph: { siteName: "Pawsible", type: "website" },
+  };
+}
+
+export const viewport: Viewport = { themeColor: "#0f3d2e" };
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [{ locale, t }, viewer] = await Promise.all([getT(), getViewer()]);
   return (
-    <html lang="en">
+    <html lang={locale} className={`${display.variable} ${body.variable}`}>
       <body>
-        <Providers>
-          <div className="app-shell">
-            <Navbar />
-            <main className="app-main">{children}</main>
-            <footer className="site-footer">
-              <div
-                className="container mobile-stack"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "1rem",
-                }}
-              >
-                <div>
-                  <p style={{ fontFamily: "var(--font-display)", fontSize: "1.25rem", fontWeight: 900, color: "var(--paper)" }}>
-                    Pawsible
-                  </p>
-                  <p style={{ fontSize: "0.78rem", marginTop: 4 }}>
-                    Built with Next.js, TypeScript, PostgreSQL, and Prisma.
-                  </p>
-                </div>
-                <p style={{ fontSize: "0.78rem" }}>
-                  Copyright {new Date().getFullYear()} Pawsible. Every pet deserves a loving home.
-                </p>
-              </div>
-            </footer>
-          </div>
+        <Providers locale={locale} messages={dictionary(locale)}>
+          <a href="#main" className="skip">{t("nav.skip")}</a>
+          <Header viewer={viewer && { name: viewer.name, role: viewer.role }} />
+          <main id="main">{children}</main>
+          <Footer t={t} />
         </Providers>
       </body>
     </html>

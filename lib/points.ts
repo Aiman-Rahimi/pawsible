@@ -1,8 +1,9 @@
-// lib/points.ts
+import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { ActivityType } from "@/types";
+import { notify } from "@/lib/notify";
+import type { ActivityType } from "@/types";
 
-const POINT_VALUES: Record<ActivityType, number> = {
+export const POINT_VALUES: Record<ActivityType, number> = {
   PROFILE_COMPLETE: 50,
   FIRST_REQUEST: 100,
   REQUEST_APPROVED: 200,
@@ -11,274 +12,173 @@ const POINT_VALUES: Record<ActivityType, number> = {
   REVIEW_LEFT: 25,
 };
 
-const ACTIVITY_LABELS: Record<ActivityType, string> = {
-  PROFILE_COMPLETE: "Completed profile setup",
-  FIRST_REQUEST: "Submitted first adoption request",
-  REQUEST_APPROVED: "Adoption request was approved",
-  DAILY_VISIT: "Daily visit bonus",
-  PET_FAVORITED: "Saved a pet to favorites",
-  REVIEW_LEFT: "Left a review",
+/** How often each activity may earn points. */
+const RULES: Record<ActivityType, { once?: true; daily?: true; per?: "petId" | "requestId"; warn?: true }> = {
+  PROFILE_COMPLETE: { once: true, warn: true },
+  FIRST_REQUEST: { once: true },
+  REQUEST_APPROVED: { per: "requestId", warn: true },
+  DAILY_VISIT: { daily: true },
+  PET_FAVORITED: { per: "petId" },
+  REVIEW_LEFT: { per: "petId" },
 };
 
-// Activities that can only ever be awarded ONCE per user.
-const ONE_TIME_ACTIVITIES: ActivityType[] = ["PROFILE_COMPLETE", "FIRST_REQUEST"];
-
-// Activities that can only be awarded ONCE per calendar day per user.
-const DAILY_ACTIVITIES: ActivityType[] = ["DAILY_VISIT"];
-
 export const REWARD_TIERS = [
-  { key: "new-friend", name: "New Friend", minPoints: 0, perk: "Welcome badge", accent: "#6b7280" },
-  { key: "kind-heart", name: "Kind Heart", minPoints: 150, perk: "Priority saved-pet reminders", accent: "#0ea5e9" },
-  { key: "home-hero", name: "Home Hero", minPoints: 400, perk: "Featured adopter profile", accent: "#f97316" },
-  { key: "shelter-champion", name: "Shelter Champion", minPoints: 750, perk: "Early access to new arrivals", accent: "#10b981" },
-  { key: "pawsible-legend", name: "Pawsible Legend", minPoints: 1200, perk: "VIP adoption concierge", accent: "#8b5cf6" },
+  { key: "new-friend", minPoints: 0 },
+  { key: "kind-heart", minPoints: 150 },
+  { key: "home-hero", minPoints: 400 },
+  { key: "shelter-champion", minPoints: 750 },
+  { key: "pawsible-legend", minPoints: 1200 },
 ] as const;
 
 export type RewardTier = (typeof REWARD_TIERS)[number];
 
-export function getRewardTier(points: number) {
-  return [...REWARD_TIERS].reverse().find((tier) => points >= tier.minPoints) ?? REWARD_TIERS[0];
+export function getRewardTier(points: number): RewardTier {
+  return [...REWARD_TIERS].reverse().find((t) => points >= t.minPoints) ?? REWARD_TIERS[0];
 }
 
 export function getNextReward(points: number) {
-  const next = REWARD_TIERS.find((tier) => tier.minPoints > points);
-  if (!next) {
-    return { tier: null, pointsNeeded: 0, progress: 100 };
-  }
-
+  const next = REWARD_TIERS.find((t) => t.minPoints > points);
+  if (!next) return { tier: null, pointsNeeded: 0, progress: 100 };
   const current = getRewardTier(points);
-  const range = Math.max(1, next.minPoints - current.minPoints);
-  const progress = Math.min(99, Math.round(((points - current.minPoints) / range) * 100));
-
+  const progress = Math.min(99, Math.round(((points - current.minPoints) / (next.minPoints - current.minPoints)) * 100));
   return { tier: next, pointsNeeded: next.minPoints - points, progress };
 }
 
-/**
- * Use Case: Manage Reward Ranking Points
- * Steps 1-2 (Detect trigger + resolve point value) happen in the caller —
- * e.g. app/api/adoption/[id]/route.ts calls awardPoints(userId, "REQUEST_APPROVED").
- *
- * Alt Sequence - Invalid Activity:
- * Rejects duplicate / not-allowed activity triggers before any points move.
- */
-async function isDuplicateActivity(userId: string, type: ActivityType): Promise<boolean> {
-  if (ONE_TIME_ACTIVITIES.includes(type)) {
-    const existing = await prisma.activityLog.findFirst({ where: { userId, type } });
-    return !!existing;
-  }
+type Meta = { petId?: string; requestId?: string };
 
-  if (DAILY_ACTIVITIES.includes(type)) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const existing = await prisma.activityLog.findFirst({
-      where: { userId, type, createdAt: { gte: startOfDay } },
-    });
-    return !!existing;
-  }
-
-  return false;
+function startOfUtcDay() {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
 }
 
-async function logSecurityWarning(userId: string, type: ActivityType, reason: string, metadata?: object) {
-  await prisma.securityLog.create({
-    data: { userId, activityType: type, reason, metadata: metadata ?? {} },
-  });
-}
-
-/**
- * Alt Sequence - Database Exception:
- * If the DB write fails (connection dropped, Neon cold-start, etc.), queue the
- * update instead of losing it, and notify admins so it can be retried later.
- */
-async function queueForRetry(userId: string, type: ActivityType, points: number, metadata?: object) {
-  await prisma.pointsQueue.create({
-    data: { userId, activityType: type, points, metadata: metadata ?? {} },
-  });
-
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true } });
-  await Promise.all(
-    admins.map((admin) =>
-      prisma.notification.create({
-        data: {
-          userId: admin.id,
-          title: "Reward points update failed",
-          message: `A points update (${type}) for a user could not reach the database and has been queued for retry.`,
-          type: "WARNING",
-          link: "/dashboard",
-        },
-      })
-    )
-  );
-}
-
-/**
- * Main use case implementation — System (Automated) actor calls this whenever
- * a qualifying activity happens (adoption approved, profile completed, etc).
- *
- * Main Sequence:
- *  1-2. Caller passes the activity type -> point value resolved from POINT_VALUES
- *  3.   New total calculated (current balance + activity points)
- *  4.   Adopter record updated in the database
- *  5-6. Rank/tier threshold checked & updated if crossed
- *  7.   Transaction logged via ActivityLog for auditing
- */
-export async function awardPoints(userId: string, type: ActivityType, metadata?: object) {
-  // Alt - Invalid Activity: duplicate or not-allowed trigger -> cancel + log warning
-  const duplicate = await isDuplicateActivity(userId, type);
-  if (duplicate) {
-    await logSecurityWarning(userId, type, "Duplicate or invalid activity trigger", metadata);
-    return { status: "cancelled" as const, reason: "duplicate_activity" };
+async function alreadyAwarded(tx: Prisma.TransactionClient, userId: string, type: ActivityType, meta: Meta) {
+  const rule = RULES[type];
+  const where: Prisma.ActivityLogWhereInput = { userId, type };
+  if (rule.daily) where.createdAt = { gte: startOfUtcDay() };
+  if (rule.per) {
+    const value = meta[rule.per];
+    if (!value) return true; // a per-target award without its target is never valid
+    where.metadata = { path: [rule.per], equals: value };
   }
+  return !!(await tx.activityLog.findFirst({ where, select: { id: true } }));
+}
 
+export type AwardResult =
+  | { status: "success"; points: number; newTotal: number; rewardTier: string; rankChanged: boolean }
+  | { status: "cancelled"; reason: "duplicate_activity" | "unknown_user" }
+  | { status: "queued"; reason: "database_unreachable" };
+
+/**
+ * Awards points for an activity, at most as often as RULES allows.
+ * The user row is locked for the length of the transaction, so two requests arriving
+ * together cannot both pass the duplicate check or overwrite each other's total.
+ */
+export async function awardPoints(userId: string, type: ActivityType, meta: Meta = {}): Promise<AwardResult> {
   const points = POINT_VALUES[type];
-  const description = ACTIVITY_LABELS[type];
-
   try {
-    // Step 2: retrieve current balance
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { points: true, rewardTier: true },
+    return await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ points: number }[]>`SELECT points FROM users WHERE id = ${userId} FOR UPDATE`;
+      if (!locked.length) return { status: "cancelled", reason: "unknown_user" } as const;
+
+      if (await alreadyAwarded(tx, userId, type, meta)) {
+        if (RULES[type].warn) {
+          await tx.securityLog.create({
+            data: { userId, activityType: type, reason: "Duplicate activity trigger", metadata: meta },
+          });
+        }
+        return { status: "cancelled", reason: "duplicate_activity" } as const;
+      }
+
+      const before = locked[0].points;
+      const newTotal = before + points;
+      const tier = getRewardTier(newTotal);
+      const rankChanged = tier.key !== getRewardTier(before).key;
+
+      await tx.activityLog.create({ data: { userId, type, points, description: type, metadata: meta } });
+      await tx.user.update({ where: { id: userId }, data: { points: newTotal, rewardTier: tier.key } });
+      if (rankChanged) await notify(tx, userId, "rank_up", { tier: tier.key, points: newTotal }, "/rewards");
+
+      return { status: "success", points, newTotal, rewardTier: tier.key, rankChanged } as const;
     });
-
-    if (!user) {
-      await logSecurityWarning(userId, type, "Activity trigger for unknown user", metadata);
-      return { status: "cancelled" as const, reason: "unknown_user" };
-    }
-
-    // Step 3: calculate new total
-    const newTotal = user.points + points;
-
-    // Step 5: check if the new total crosses a rank/tier threshold
-    const previousTier = getRewardTier(user.points);
-    const newTier = getRewardTier(newTotal);
-    const rankChanged = newTier.key !== previousTier.key;
-    // Alt - Max Rank Reached: if already at the top tier, getRewardTier() simply
-    // keeps returning that same tier, so points still update but rank stays put.
-
-    // Step 4 + 6 + 7: update points, update rank, log the transaction (atomic)
-    const [log] = await prisma.$transaction([
-      prisma.activityLog.create({
-        data: { userId, type, points, description, metadata: metadata ?? {} },
-      }),
-      prisma.user.update({
-        where: { id: userId },
-        data: { points: newTotal, rewardTier: newTier.key },
-      }),
-    ]);
-
-    if (rankChanged) {
-      await prisma.notification.create({
-        data: {
-          userId,
-          title: "Rank up! 🎉",
-          message: `Congrats! You've reached the "${newTier.name}" rank with ${newTotal} points.`,
-          type: "SUCCESS",
-          link: "/leaderboard",
-        },
-      });
-    }
-
-    return { status: "success" as const, log, points, newTotal, rewardTier: newTier.key, rankChanged };
   } catch (error) {
-    // Alt - Database Exception: queue for retry instead of failing silently
-    console.error("[awardPoints] DB error, queueing for retry:", error);
-    await queueForRetry(userId, type, points, metadata).catch((queueError) =>
-      console.error("[awardPoints] failed to queue retry:", queueError)
-    );
-    return { status: "queued" as const, reason: "database_unreachable" };
+    // Alternative flow: the database failed mid-award. Keep the award and tell the admins.
+    console.error("[awardPoints] queued for retry:", error);
+    try {
+      await prisma.pointsQueue.create({ data: { userId, activityType: type, points, metadata: meta } });
+      const admins = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true } });
+      await notify(prisma, admins.map((a) => a.id), "points_queued", { type }, "/dashboard");
+    } catch (queueError) {
+      console.error("[awardPoints] could not queue:", queueError);
+    }
+    return { status: "queued", reason: "database_unreachable" };
   }
 }
 
-/**
- * Retry worker for the Alt Sequence - Database Exception path.
- * Call this from an admin-only endpoint (see app/api/rewards/retry-queue/route.ts)
- * to process any points updates that failed earlier due to a DB outage.
- */
+/** Replays queued awards. Each item is claimed inside its own transaction, so a double click cannot pay twice. */
 export async function processPointsQueue() {
-  const pending = await prisma.pointsQueue.findMany({ where: { status: "PENDING" } });
-  const results: { id: string; status: "processed" | "failed" }[] = [];
+  const pending = await prisma.pointsQueue.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } });
+  const results: { id: string; status: "processed" | "failed" | "skipped" }[] = [];
 
   for (const item of pending) {
     try {
-      const user = await prisma.user.findUnique({ where: { id: item.userId }, select: { points: true } });
-      if (!user) {
-        await prisma.pointsQueue.update({
-          where: { id: item.id },
-          data: { status: "FAILED", attempts: { increment: 1 } },
+      const done = await prisma.$transaction(async (tx) => {
+        const claimed = await tx.pointsQueue.updateMany({
+          where: { id: item.id, status: "PENDING" },
+          data: { status: "PROCESSED", processedAt: new Date() },
         });
-        results.push({ id: item.id, status: "failed" });
-        continue;
-      }
-
-      const newTotal = user.points + item.points;
-      const newTier = getRewardTier(newTotal);
-      const activityType = item.activityType as ActivityType;
-
-      await prisma.$transaction([
-        prisma.activityLog.create({
+        if (!claimed.count) return false;
+        const user = await tx.user.update({ where: { id: item.userId }, data: { points: { increment: item.points } } });
+        await tx.user.update({ where: { id: item.userId }, data: { rewardTier: getRewardTier(user.points).key } });
+        await tx.activityLog.create({
           data: {
             userId: item.userId,
-            type: activityType,
+            type: item.activityType as ActivityType,
             points: item.points,
-            description: ACTIVITY_LABELS[activityType] ?? "Queued activity (retried)",
-            metadata: (item.metadata as object) ?? {},
+            description: item.activityType,
+            metadata: (item.metadata as Prisma.InputJsonValue) ?? {},
           },
-        }),
-        prisma.user.update({
-          where: { id: item.userId },
-          data: { points: newTotal, rewardTier: newTier.key },
-        }),
-        prisma.pointsQueue.update({
-          where: { id: item.id },
-          data: { status: "PROCESSED", processedAt: new Date() },
-        }),
-      ]);
-
-      results.push({ id: item.id, status: "processed" });
+        });
+        return true;
+      });
+      results.push({ id: item.id, status: done ? "processed" : "skipped" });
     } catch {
+      const attempts = item.attempts + 1;
       await prisma.pointsQueue.update({
         where: { id: item.id },
-        data: { attempts: { increment: 1 } },
+        data: { attempts, status: attempts >= 5 ? "FAILED" : "PENDING" },
       });
       results.push({ id: item.id, status: "failed" });
     }
   }
-
   return results;
 }
 
-export async function getUserPoints(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { points: true } });
-  return user?.points ?? 0;
-}
-
+/** Public ranking. Only a first name and initial are shown, never a full name or email. */
 export async function getLeaderboard(limit = 10) {
   const users = await prisma.user.findMany({
-    where: { role: "ADOPTER" },
-    orderBy: { points: "desc" },
+    where: { role: "ADOPTER", points: { gt: 0 } },
+    orderBy: [{ points: "desc" }, { createdAt: "asc" }],
     take: limit,
     select: {
       id: true,
       name: true,
-      avatarUrl: true,
       points: true,
-      adoptionRequests: {
-        where: { status: "APPROVED" },
-        select: { id: true },
-      },
+      _count: { select: { adoptionRequests: { where: { status: "APPROVED" } } } },
     },
   });
-
   return users.map((u, i) => ({
     id: u.id,
-    name: u.name,
-    avatarUrl: u.avatarUrl,
+    name: publicName(u.name),
     points: u.points,
     rank: i + 1,
-    adoptionsApproved: u.adoptionRequests.length,
-    rewardTier: getRewardTier(u.points),
-    nextReward: getNextReward(u.points),
+    adoptions: u._count.adoptionRequests,
+    tier: getRewardTier(u.points).key,
   }));
 }
 
-export { POINT_VALUES, ACTIVITY_LABELS };
+export function publicName(name: string) {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  const last = rest.at(-1);
+  return last ? `${first} ${last[0].toUpperCase()}.` : first;
+}

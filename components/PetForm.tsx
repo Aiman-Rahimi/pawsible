@@ -1,216 +1,120 @@
-// components/PetForm.tsx
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload, X } from "lucide-react";
-import Image from "next/image";
-import { Pet } from "@/types";
+import { useI18n } from "@/components/I18nProvider";
+import { useToast } from "@/components/ToastProvider";
+import { api } from "@/lib/client";
 
-interface PetFormProps { pet?: Partial<Pet>; mode: "create" | "edit"; }
+const SPECIES = ["Dog", "Cat", "Rabbit", "Bird", "Small pet"];
+const FLAGS = ["vaccinated", "neutered", "houseTrained", "goodWithKids", "goodWithPets", "featured"] as const;
 
-const TRAITS = ["Playful","Friendly","Calm","Energetic","Loyal","Independent","Affectionate","Gentle","Intelligent","Curious","Active","Quiet","Cuddly","Protective"];
-const SPECIES = ["Dog","Cat","Rabbit","Bird","Hamster","Other"];
+export type PetFormValues = {
+  name: string; breed: string; species: string; age: number; weight: number | null; gender: string; color: string;
+  photoUrl: string; description: string; traits: string[]; locationId: string | null; status?: string;
+} & Record<(typeof FLAGS)[number], boolean>;
 
-export function PetForm({ pet, mode }: PetFormProps) {
+const EMPTY: PetFormValues = { name: "", breed: "", species: "Dog", age: 1, weight: null, gender: "Unknown", color: "", photoUrl: "", description: "", traits: [], locationId: null, vaccinated: false, neutered: false, houseTrained: false, goodWithKids: false, goodWithPets: false, featured: false };
+
+export default function PetForm({ id, initial, shelters }: { id?: string; initial?: PetFormValues; shelters: { id: string; label: string }[] }) {
+  const { t } = useI18n();
+  const toast = useToast();
   const router = useRouter();
-  const [loading,      setLoading]      = useState(false);
-  const [error,        setError]        = useState("");
-  const [imagePreview, setImagePreview] = useState(pet?.photoUrl ?? "");
-  const [uploading,    setUploading]    = useState(false);
-  const [form, setForm] = useState({
-    name: pet?.name ?? "", breed: pet?.breed ?? "", species: pet?.species ?? "Dog",
-    age: pet?.age?.toString() ?? "", weight: pet?.weight?.toString() ?? "",
-    gender: pet?.gender ?? "Male", color: pet?.color ?? "",
-    photoUrl: pet?.photoUrl ?? "", description: pet?.description ?? "",
-    traits: pet?.traits ?? [] as string[],
-    vaccinated: pet?.vaccinated ?? false, neutered: pet?.neutered ?? false,
-    houseTrained: pet?.houseTrained ?? false, goodWithKids: pet?.goodWithKids ?? false,
-    goodWithPets: pet?.goodWithPets ?? false, status: pet?.status ?? "AVAILABLE",
-  });
+  const [v, setV] = useState<PetFormValues>(initial ?? EMPTY);
+  const [years, setYears] = useState(Math.floor(v.age));
+  const [months, setMonths] = useState(Math.round((v.age % 1) * 12));
+  const [traits, setTraits] = useState(v.traits.join(", "));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = <K extends keyof PetFormValues>(k: K, val: PetFormValues[K]) => setV((x) => ({ ...x, [k]: val }));
 
-  function toggleTrait(t: string) {
-    setForm(f => ({ ...f, traits: f.traits.includes(t) ? f.traits.filter(x => x !== t) : [...f.traits, t] }));
-  }
-
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploading(true);
+  const upload = async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
     try {
-      const fd = new FormData(); fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
-      setForm(f => ({ ...f, photoUrl: json.data.url }));
-      setImagePreview(json.data.url);
-    } catch { setError("Image upload failed."); } finally { setUploading(false); }
-  }
+      const { url } = await api<{ url: string }>("/api/upload", t, { method: "POST", body: fd });
+      set("photoUrl", url);
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+  };
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault(); setLoading(true); setError("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const payload = {
+      ...v,
+      age: Math.round((years + months / 12) * 100) / 100,
+      color: v.color || null,
+      description: v.description || null,
+      photoUrl: v.photoUrl || null,
+      photos: v.photoUrl ? [v.photoUrl] : [],
+      traits: traits.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8),
+    };
+    if (!id) delete payload.status;
     try {
-      const payload = { ...form, age: parseFloat(form.age), weight: form.weight ? parseFloat(form.weight) : undefined };
-      const url    = mode === "create" ? "/api/pets" : `/api/pets/${pet?.id}`;
-      const method = mode === "create" ? "POST" : "PATCH";
-      const res  = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
-      router.push(`/pets/${json.data.pet.id}`); router.refresh();
-    } catch (e: any) { setError(e.message ?? "Something went wrong"); } finally { setLoading(false); }
-  }
-
-  const labelStyle = { display: "block", fontSize: "0.72rem", fontWeight: 700, marginBottom: 8,
-    color: "var(--ink)", fontFamily: "var(--font-body)", textTransform: "uppercase" as const, letterSpacing: "0.06em" };
-
-  const checkItem = (label: string, key: keyof typeof form) => (
-    <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
-      padding: "10px 14px", borderRadius: 12, border: "1.5px solid var(--border)",
-      background: form[key] ? "rgba(232,98,42,0.06)" : "white",
-      borderColor: form[key] ? "var(--accent)" : "var(--border)", transition: "all 0.15s" }}>
-      <input type="checkbox" checked={form[key] as boolean}
-        onChange={e => setForm(f => ({ ...f, [key]: e.target.checked }))}
-        style={{ accentColor: "var(--accent)", width: 15, height: 15 }} />
-      <span style={{ fontSize: "0.82rem", fontWeight: 600, fontFamily: "var(--font-body)",
-        color: form[key] ? "var(--accent)" : "var(--ink)" }}>{label}</span>
-    </label>
-  );
+      const res = await api<{ pet: { id: string } }>(id ? `/api/pets/${id}` : "/api/pets", t, { method: id ? "PATCH" : "POST", json: payload });
+      toast(t("form.saved"));
+      router.push(`/pets/${res.pet.id}`);
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
-      {error && (
-        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626",
-          borderRadius: 12, padding: "12px 16px", fontSize: "0.82rem", fontFamily: "var(--font-body)" }}>
-          {error}
+    <form onSubmit={submit} className="stack" style={{ maxWidth: 760 }}>
+      <div style={{ display: "grid", gap: 16 }} className="md:grid-cols-2">
+        <label className="field"><span className="label">{t("form.name")}</span><input className="input" value={v.name} onChange={(e) => set("name", e.target.value)} required maxLength={60} /></label>
+        <label className="field"><span className="label">{t("filter.species")}</span>
+          <select className="select" value={v.species} onChange={(e) => set("species", e.target.value)}>{SPECIES.map((s) => <option key={s} value={s}>{t(`species.${s}`)}</option>)}</select>
+        </label>
+        <label className="field"><span className="label">{t("form.breed")}</span><input className="input" value={v.breed} onChange={(e) => set("breed", e.target.value)} required maxLength={80} /></label>
+        <label className="field"><span className="label">{t("pet.sex")}</span>
+          <select className="select" value={v.gender} onChange={(e) => set("gender", e.target.value)}>{["Male", "Female", "Unknown"].map((g) => <option key={g} value={g}>{t(`gender.${g}`)}</option>)}</select>
+        </label>
+        <div className="field"><span className="label">{t("pet.age")}</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <label style={{ flex: 1 }}><span className="sr-only">{t("form.years")}</span><input className="input" type="number" min={0} max={40} value={years} onChange={(e) => setYears(Number(e.target.value))} /></label>
+            <span className="small muted" style={{ alignSelf: "center" }}>{t("form.years")}</span>
+            <label style={{ flex: 1 }}><span className="sr-only">{t("form.months")}</span><input className="input" type="number" min={0} max={11} value={months} onChange={(e) => setMonths(Number(e.target.value))} /></label>
+            <span className="small muted" style={{ alignSelf: "center" }}>{t("form.months")}</span>
+          </div>
         </div>
+        <label className="field"><span className="label">{t("pet.weight")} (kg)</span><input className="input" type="number" min={0} max={150} step={0.1} value={v.weight ?? ""} onChange={(e) => set("weight", e.target.value === "" ? null : Number(e.target.value))} /></label>
+        <label className="field"><span className="label">{t("pet.colour")}</span><input className="input" value={v.color} onChange={(e) => set("color", e.target.value)} maxLength={60} /></label>
+        <label className="field"><span className="label">{t("form.shelter")}</span>
+          <select className="select" value={v.locationId ?? ""} onChange={(e) => set("locationId", e.target.value || null)}>
+            <option value="">{t("form.no_shelter")}</option>
+            {shelters.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="field"><span className="label">{t("form.about")}</span><textarea className="textarea" value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={3000} style={{ minHeight: 160 }} /></label>
+      <label className="field"><span className="label">{t("form.traits")}</span><span className="hint">{t("form.traits_hint")}</span><input className="input" value={traits} onChange={(e) => setTraits(e.target.value)} /></label>
+      <div className="field">
+        <span className="label">{t("form.photo")}</span>
+        <input className="input" type="url" placeholder="https://" value={v.photoUrl} onChange={(e) => set("photoUrl", e.target.value)} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+        <span className="hint">{t("form.photo_hint")}</span>
+      </div>
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 10 }} className="md:grid-cols-2">
+        <legend className="label" style={{ marginBottom: 10 }}>{t("form.flags")}</legend>
+        {FLAGS.map((f) => <label key={f} className="check"><input type="checkbox" checked={v[f]} onChange={(e) => set(f, e.target.checked)} />{t(`form.flag.${f}`)}</label>)}
+      </fieldset>
+      {id && (
+        <label className="field"><span className="label">{t("form.status")}</span>
+          <select className="select" value={v.status} onChange={(e) => set("status", e.target.value)}>
+            {["AVAILABLE", "PENDING", "ADOPTED"].map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+          </select>
+          <span className="hint">{t("form.status_hint")}</span>
+        </label>
       )}
-
-      {/* Photo */}
-      <div>
-        <p style={{ ...labelStyle, marginBottom: 14 }}>Pet Photo</p>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
-          <div style={{ width: 120, height: 120, borderRadius: 16, overflow: "hidden", position: "relative",
-            background: "var(--cream)", border: "2px dashed var(--border)",
-            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {imagePreview ? (
-              <>
-                <Image src={imagePreview} alt="preview" fill style={{ objectFit: "cover" }} />
-                <button type="button" onClick={() => { setImagePreview(""); setForm(f => ({ ...f, photoUrl: "" })); }}
-                  style={{ position: "absolute", top: 6, right: 6, background: "white", border: "none",
-                    borderRadius: "50%", width: 22, height: 22, cursor: "pointer", display: "flex",
-                    alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.15)" }}>
-                  <X style={{ width: 12, height: 12 }} />
-                </button>
-              </>
-            ) : (
-              <div style={{ textAlign: "center", color: "var(--muted)" }}>
-                <Upload style={{ width: 20, height: 20, margin: "0 auto 4px" }} />
-                <span style={{ fontSize: "0.65rem" }}>Upload</span>
-              </div>
-            )}
-          </div>
-          <div style={{ flex: 1 }}>
-            <input type="file" accept="image/*" id="pet-photo" style={{ display: "none" }} onChange={handleImageUpload} />
-            <label htmlFor="pet-photo" className="btn-outline" style={{ display: "inline-flex", cursor: "pointer", padding: "8px 18px", fontSize: "0.82rem" }}>
-              {uploading ? "Uploading…" : "Choose Image"}
-            </label>
-            <p style={{ fontSize: "0.72rem", color: "var(--muted)", margin: "8px 0 6px", fontFamily: "var(--font-body)" }}>Or paste URL:</p>
-            <input type="url" placeholder="https://..." className="field" style={{ fontSize: "0.82rem" }}
-              value={form.photoUrl}
-              onChange={e => { setForm(f => ({ ...f, photoUrl: e.target.value })); setImagePreview(e.target.value); }} />
-          </div>
-        </div>
-      </div>
-
-      {/* Basic Info */}
-      <div>
-        <p style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1rem",
-          letterSpacing: "-0.02em", marginBottom: "1rem" }}>Basic Information</p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-          {[
-            { label: "Pet Name *", key: "name",  type: "text",   placeholder: "e.g. Buddy" },
-            { label: "Breed *",    key: "breed", type: "text",   placeholder: "e.g. Golden Retriever" },
-            { label: "Age (yrs) *",key: "age",   type: "number", placeholder: "2" },
-            { label: "Weight (kg)",key: "weight",type: "number", placeholder: "12.5" },
-            { label: "Color",      key: "color", type: "text",   placeholder: "e.g. Golden" },
-          ].map(f => (
-            <div key={f.key}>
-              <label style={labelStyle}>{f.label}</label>
-              <input type={f.type} className="field" placeholder={f.placeholder}
-                required={f.label.includes("*")}
-                value={(form as any)[f.key]}
-                onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))} />
-            </div>
-          ))}
-          <div>
-            <label style={labelStyle}>Species</label>
-            <select className="field" value={form.species} onChange={e => setForm(f => ({ ...f, species: e.target.value }))}>
-              {SPECIES.map(s => <option key={s}>{s}</option>)}
-            </select>
-          </div>
-          <div>
-            <label style={labelStyle}>Gender</label>
-            <select className="field" value={form.gender} onChange={e => setForm(f => ({ ...f, gender: e.target.value }))}>
-              {["Male","Female","Unknown"].map(g => <option key={g}>{g}</option>)}
-            </select>
-          </div>
-          {mode === "edit" && (
-            <div>
-              <label style={labelStyle}>Status</label>
-              <select className="field" value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as any }))}>
-                {["AVAILABLE","PENDING","ADOPTED"].map(s => <option key={s}>{s}</option>)}
-              </select>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Description */}
-      <div>
-        <label style={labelStyle}>Description</label>
-        <textarea rows={4} className="field" style={{ resize: "none" }}
-          placeholder="Tell potential adopters about this pet's personality and history…"
-          value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
-      </div>
-
-      {/* Traits */}
-      <div>
-        <p style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1rem",
-          letterSpacing: "-0.02em", marginBottom: "0.75rem" }}>Personality Traits</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {TRAITS.map(t => (
-            <button key={t} type="button" onClick={() => toggleTrait(t)}
-              style={{ fontFamily: "var(--font-body)", fontSize: "0.75rem", fontWeight: 600,
-                padding: "6px 14px", borderRadius: "100px", cursor: "pointer", transition: "all 0.15s",
-                background: form.traits.includes(t) ? "var(--accent)" : "var(--cream)",
-                color: form.traits.includes(t) ? "white" : "var(--muted)",
-                border: `1.5px solid ${form.traits.includes(t) ? "var(--accent)" : "transparent"}` }}>
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Health */}
-      <div>
-        <p style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1rem",
-          letterSpacing: "-0.02em", marginBottom: "0.75rem" }}>Health & Compatibility</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
-          {checkItem("Vaccinated",      "vaccinated"  )}
-          {checkItem("Neutered/Spayed", "neutered"    )}
-          {checkItem("House-trained",   "houseTrained")}
-          {checkItem("Good with kids",  "goodWithKids")}
-          {checkItem("Good with pets",  "goodWithPets")}
-        </div>
-      </div>
-
-      {/* Submit */}
-      <div style={{ display: "flex", gap: 12, paddingTop: 8 }}>
-        <button type="submit" disabled={loading} className="btn-ink"
-          style={{ opacity: loading ? 0.6 : 1 }}>
-          {loading ? "Saving…" : mode === "create" ? "Add Pet 🐾" : "Save Changes"}
-        </button>
-        <button type="button" onClick={() => router.back()} className="btn-outline">
-          Cancel
-        </button>
+      {error && <p className="notice err" role="alert">{error}</p>}
+      <div style={{ display: "flex", gap: 12 }}>
+        <button className="btn btn-primary" disabled={busy}>{id ? t("common.save") : t("form.create")}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => router.back()}>{t("common.cancel")}</button>
       </div>
     </form>
   );

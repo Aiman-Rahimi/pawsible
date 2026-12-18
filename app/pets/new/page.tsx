@@ -1,25 +1,16 @@
-// app/pets/new/page.tsx
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
-import { PetForm } from "@/components/PetForm";
+import PetForm from "@/components/PetForm";
+import { getT } from "@/lib/i18n/server";
+import { requireStaffPage, shelterOptions } from "@/lib/staff-page";
+import { isDemo } from "@/lib/demo";
 
-export default async function NewPetPage() {
-  const session = await getServerSession(authOptions);
-  const user = session?.user as any;
-  if (!session || (user?.role !== "ADMIN" && user?.role !== "MODERATOR")) redirect("/auth/login");
-
+export default async function NewPet() {
+  await requireStaffPage("/pets/new");
+  const { t, locale } = await getT();
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: "3rem 2rem 5rem" }}>
-      <div className="eyebrow" style={{ marginBottom: "0.75rem" }}>Admin</div>
-      <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(2rem,4vw,2.8rem)",
-        fontWeight: 900, letterSpacing: "-0.04em", marginBottom: "0.5rem" }}>Add New Pet 🐾</h1>
-      <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: "2rem", fontFamily: "var(--font-body)" }}>
-        Fill in the details to list a new pet for adoption.
-      </p>
-      <div className="card-white" style={{ padding: "2.5rem" }}>
-        <PetForm mode="create" />
-      </div>
+    <div className="wrap section-sm">
+      <h1 className="h-lg" style={{ marginBottom: 24 }}>{t("form.new_title")}</h1>
+      {isDemo() && <p className="notice warn" style={{ marginBottom: 24 }}>{t("dash.demo_note")}</p>}
+      <PetForm shelters={await shelterOptions(locale)} />
     </div>
   );
 }

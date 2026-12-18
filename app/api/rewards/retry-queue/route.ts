@@ -1,27 +1,20 @@
-// app/api/rewards/retry-queue/route.ts
-import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
-import { ok, err, requireRole } from "@/lib/api";
+import { ok, handle, requireRole } from "@/lib/api";
 import { processPointsQueue } from "@/lib/points";
 
-// GET — list pending/failed points updates (admin only)
-export async function GET(req: NextRequest) {
-  const { user, response } = await requireRole(["ADMIN"]);
-  if (response) return response;
-
-  const queue = await prisma.pointsQueue.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { user: { select: { id: true, name: true, email: true } } },
+export async function GET() {
+  return handle(async () => {
+    const { response } = await requireRole(["ADMIN"]);
+    if (response) return response;
+    const queue = await prisma.pointsQueue.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+    return ok({ queue });
   });
-
-  return ok({ queue });
 }
 
-// POST — retry processing all PENDING items in the queue (admin only)
-export async function POST(req: NextRequest) {
-  const { user, response } = await requireRole(["ADMIN"]);
-  if (response) return response;
-
-  const results = await processPointsQueue();
-  return ok({ message: "Retry queue processed", results });
+export async function POST() {
+  return handle(async () => {
+    const { response } = await requireRole(["ADMIN"]);
+    if (response) return response;
+    return ok({ results: await processPointsQueue() });
+  });
 }

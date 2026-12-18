@@ -1,48 +1,41 @@
-import { NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { ok, err, requireAuth } from "@/lib/api";
+import { ok, err, handle, readBody, requireAuth } from "@/lib/api";
+import { awardPoints, publicName } from "@/lib/points";
+import { isUniqueViolation } from "@/lib/errors";
 
-const reviewSchema = z.object({
-  rating:  z.number().min(1).max(5),
-  comment: z.string().optional(),
-});
+// "Updates from home": short notes from the family who adopted the pet.
+const updateSchema = z.object({ comment: z.string().trim().min(10).max(1500) });
 
-type Params = { params: { petId: string } };
+type Ctx = { params: Promise<{ petId: string }> };
 
-// GET — get reviews for a pet
-export async function GET(req: NextRequest, { params }: Params) {
-  const reviews = await prisma.review.findMany({
-    where:   { petId: params.petId },
-    include: { user: { select: { id: true, name: true, avatarUrl: true } } },
-    orderBy: { createdAt: "desc" },
+export async function GET(_: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { petId } = await params;
+    const reviews = await prisma.review.findMany({
+      where: { petId },
+      select: { id: true, comment: true, createdAt: true, user: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    return ok({ reviews: reviews.map((r) => ({ ...r, user: { name: publicName(r.user.name) } })) });
   });
-  return ok({ reviews });
 }
 
-// POST — submit a review
-export async function POST(req: NextRequest, { params }: Params) {
-  const { user, response } = await requireAuth(req);
-  if (response) return response;
-
-  const body   = await req.json();
-  const parsed = reviewSchema.safeParse(body);
-  if (!parsed.success) return err(parsed.error.errors[0].message);
-
-  // Check user has an approved request for this pet
-  const approved = await prisma.adoptionRequest.findFirst({
-    where: { userId: user.id, petId: params.petId, status: "APPROVED" },
+export async function POST(req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { user, response } = await requireAuth();
+    if (response) return response;
+    const { petId } = await params;
+    const { comment } = await readBody(req, updateSchema);
+    const adopted = await prisma.adoptionRequest.findFirst({ where: { userId: user.id, petId, status: "APPROVED" } });
+    if (!adopted) return err("only_adopter", 403);
+    try {
+      const review = await prisma.review.create({ data: { userId: user.id, petId, comment }, select: { id: true } });
+      await awardPoints(user.id, "REVIEW_LEFT", { petId });
+      return ok({ review }, 201);
+    } catch (e) {
+      if (isUniqueViolation(e)) return err("already_posted", 409);
+      throw e;
+    }
   });
-  if (!approved) return err("You can only review pets you have adopted", 403);
-
-  try {
-    const review = await prisma.review.create({
-      data: { userId: user.id, petId: params.petId, ...parsed.data },
-      include: { user: { select: { id: true, name: true, avatarUrl: true } } },
-    });
-    return ok({ review });
-  } catch (e: any) {
-    if (e.code === "P2002") return err("You have already reviewed this pet");
-    return err("Failed to submit review", 500);
-  }
 }

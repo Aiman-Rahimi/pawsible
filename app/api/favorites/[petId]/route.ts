@@ -1,28 +1,34 @@
-import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
-import { ok, err, requireAuth } from "@/lib/api";
+import { ok, err, handle, requireAuth } from "@/lib/api";
+import { awardPoints } from "@/lib/points";
+import { isUniqueViolation } from "@/lib/errors";
 
-type Params = { params: { petId: string } };
+type Ctx = { params: Promise<{ petId: string }> };
 
-// POST — add favorite
-export async function POST(req: NextRequest, { params }: Params) {
-  const { user, response } = await requireAuth(req);
-  if (response) return response;
-
-  try {
-    await prisma.favorite.create({ data: { userId: user.id, petId: params.petId } });
+export async function POST(_: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { user, response } = await requireAuth();
+    if (response) return response;
+    const { petId } = await params;
+    const pet = await prisma.pet.findUnique({ where: { id: petId }, select: { id: true } });
+    if (!pet) return err("pet_not_found", 404);
+    try {
+      await prisma.favorite.create({ data: { userId: user.id, petId } });
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+      return ok({ favorited: true });
+    }
+    await awardPoints(user.id, "PET_FAVORITED", { petId });
     return ok({ favorited: true });
-  } catch (e: any) {
-    if (e.code === "P2002") return ok({ favorited: true }); // already exists
-    return err("Failed to favorite", 500);
-  }
+  });
 }
 
-// DELETE — remove favorite
-export async function DELETE(req: NextRequest, { params }: Params) {
-  const { user, response } = await requireAuth(req);
-  if (response) return response;
-
-  await prisma.favorite.deleteMany({ where: { userId: user.id, petId: params.petId } });
-  return ok({ favorited: false });
+export async function DELETE(_: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { user, response } = await requireAuth();
+    if (response) return response;
+    const { petId } = await params;
+    await prisma.favorite.deleteMany({ where: { userId: user.id, petId } });
+    return ok({ favorited: false });
+  });
 }

@@ -1,29 +1,28 @@
-// app/pets/[id]/edit/page.tsx
-import { getServerSession } from "next-auth";
-import { redirect, notFound } from "next/navigation";
-import { authOptions } from "@/lib/auth";
-import { PetForm } from "@/components/PetForm";
+import { notFound } from "next/navigation";
+import PetForm from "@/components/PetForm";
 import prisma from "@/lib/prisma";
+import { getT } from "@/lib/i18n/server";
+import { requireStaffPage, shelterOptions } from "@/lib/staff-page";
+import { isDemo } from "@/lib/demo";
 
-export default async function EditPetPage({ params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  const user    = session?.user as any;
-  if (!session || (user?.role !== "ADMIN" && user?.role !== "MODERATOR")) redirect("/auth/login");
-
-  const pet = await prisma.pet.findUnique({ where: { id: params.id } });
+export default async function EditPet({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await requireStaffPage(`/pets/${id}/edit`);
+  const [{ t, locale }, pet] = await Promise.all([getT(), prisma.pet.findUnique({ where: { id } })]);
   if (!pet) notFound();
-
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: "3rem 2rem 5rem" }}>
-      <div className="eyebrow" style={{ marginBottom: "0.75rem" }}>Admin</div>
-      <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(2rem,4vw,2.8rem)",
-        fontWeight: 900, letterSpacing: "-0.04em", marginBottom: "0.5rem" }}>Edit {pet.name}</h1>
-      <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: "2rem", fontFamily: "var(--font-body)" }}>
-        Update this pet's profile.
-      </p>
-      <div className="card-white" style={{ padding: "2.5rem" }}>
-        <PetForm mode="edit" pet={{ ...pet, age: Number(pet.age), weight: pet.weight ? Number(pet.weight) : undefined } as any} />
-      </div>
+    <div className="wrap section-sm">
+      <h1 className="h-lg" style={{ marginBottom: 24 }}>{t("form.edit_title", { name: pet.name })}</h1>
+      {isDemo() && <p className="notice warn" style={{ marginBottom: 24 }}>{t("dash.demo_note")}</p>}
+      <PetForm
+        id={pet.id}
+        shelters={await shelterOptions(locale)}
+        initial={{
+          name: pet.name, breed: pet.breed, species: pet.species, age: pet.age, weight: pet.weight, gender: pet.gender, color: pet.color ?? "",
+          photoUrl: pet.photoUrl ?? "", description: pet.description ?? "", traits: pet.traits, locationId: pet.locationId, status: pet.status,
+          vaccinated: pet.vaccinated, neutered: pet.neutered, houseTrained: pet.houseTrained, goodWithKids: pet.goodWithKids, goodWithPets: pet.goodWithPets, featured: pet.featured,
+        }}
+      />
     </div>
   );
 }

@@ -44,21 +44,22 @@ enum QueueStatus {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  passwordHash  String    @map("password_hash")
-  role          Role      @default(ADOPTER)
-  points        Int       @default(0)
-  rewardTier    String    @default("new-friend") @map("reward_tier")
-  avatarUrl     String?   @map("avatar_url")
-  bio           String?
-  phone         String?
-  address       String?
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(ADOPTER)
+  points       Int      @default(0)
+  rewardTier   String   @default("new-friend") @map("reward_tier")
+  avatarUrl    String?  @map("avatar_url")
+  bio          String?
+  phone        String?
+  address      String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   adoptionRequests AdoptionRequest[]
+  decisions        AdoptionRequest[] @relation("DecidedBy")
   activityLogs     ActivityLog[]
   petPreferences   PetPreference?
   favorites        Favorite[]
@@ -72,34 +73,65 @@ model User {
 }
 
 model Pet {
-  id          String    @id @default(cuid())
-  name        String
-  breed       String
-  species     String    @default("Dog")
-  age         Float
-  weight      Float?
-  gender      String    @default("Unknown")
-  color       String?
-  photoUrl    String?   @map("photo_url")
-  photos      String[]
-  status      PetStatus @default(AVAILABLE)
-  description String?
-  traits      String[]
-  vaccinated  Boolean   @default(false)
-  neutered    Boolean   @default(false)
-  houseTrained Boolean  @default(false) @map("house_trained")
-  goodWithKids Boolean  @default(false) @map("good_with_kids")
-  goodWithPets Boolean  @default(false) @map("good_with_pets")
-  shelterId   String    @map("shelter_id")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id           String    @id @default(cuid())
+  name         String
+  breed        String
+  species      String    @default("Dog")
+  age          Float
+  weight       Float?
+  gender       String    @default("Unknown")
+  color        String?
+  photoUrl     String?   @map("photo_url")
+  photos       String[]
+  status       PetStatus @default(AVAILABLE)
+  description  String?
+  traits       String[]
+  vaccinated   Boolean   @default(false)
+  neutered     Boolean   @default(false)
+  houseTrained Boolean   @default(false) @map("house_trained")
+  goodWithKids Boolean   @default(false) @map("good_with_kids")
+  goodWithPets Boolean   @default(false) @map("good_with_pets")
+  featured     Boolean   @default(false)
+  shelterId    String    @map("shelter_id")
+  locationId   String?   @map("location_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   shelter          User              @relation("ShelterStaff", fields: [shelterId], references: [id])
+  location         Shelter?          @relation(fields: [locationId], references: [id])
   adoptionRequests AdoptionRequest[]
   favorites        Favorite[]
   reviews          Review[]
 
+  @@index([status, createdAt])
+  @@index([locationId])
   @@map("pets")
+}
+
+model Shelter {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  city      String
+  country   String // ISO 3166-1 alpha-2
+  lat       Float
+  lng       Float
+  about     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  pets Pet[]
+
+  @@map("shelters")
+}
+
+/// One row per attempt on a throttled action. The key is hashed, so no address or email is stored.
+model RateHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([key, createdAt])
+  @@map("rate_hits")
 }
 
 model AdoptionRequest {
@@ -113,28 +145,34 @@ model AdoptionRequest {
   hasYard     Boolean?      @map("has_yard")
   reviewNote  String?       @map("review_note")
   requestDate DateTime      @default(now()) @map("request_date")
+  decidedAt   DateTime?     @map("decided_at")
+  decidedById String?       @map("decided_by_id")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  pet  Pet  @relation(fields: [petId], references: [id], onDelete: Cascade)
+  user      User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pet       Pet   @relation(fields: [petId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("DecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
 
-  @@unique([userId, petId])
+  // One open application per person and pet is enforced by a partial unique index
+  // (see the global_adoption migration). Prisma cannot express it here.
+  @@index([petId, status])
+  @@index([userId, requestDate])
   @@map("adoption_requests")
 }
 
 model PetPreference {
-  id         String   @id @default(cuid())
-  userId     String   @unique @map("user_id")
-  species    String[]
-  sizeMin    Float?   @map("size_min")
-  sizeMax    Float?   @map("size_max")
-  ageMin     Float?   @map("age_min")
-  ageMax     Float?   @map("age_max")
-  traits     String[]
+  id           String   @id @default(cuid())
+  userId       String   @unique @map("user_id")
+  species      String[]
+  sizeMin      Float?   @map("size_min")
+  sizeMax      Float?   @map("size_max")
+  ageMin       Float?   @map("age_min")
+  ageMax       Float?   @map("age_max")
+  traits       String[]
   goodWithKids Boolean? @map("good_with_kids")
   goodWithPets Boolean? @map("good_with_pets")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -142,13 +180,13 @@ model PetPreference {
 }
 
 model ActivityLog {
-  id         String       @id @default(cuid())
-  userId     String       @map("user_id")
-  type       ActivityType
-  points     Int
+  id          String       @id @default(cuid())
+  userId      String       @map("user_id")
+  type        ActivityType
+  points      Int
   description String
-  metadata   Json?
-  createdAt  DateTime     @default(now()) @map("created_at")
+  metadata    Json?
+  createdAt   DateTime     @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -203,6 +241,8 @@ model Notification {
   title     String
   message   String
   type      String   @default("INFO")
+  kind      String? // translation key, so the reader sees it in their own language
+  vars      Json?
   read      Boolean  @default(false)
   link      String?
   createdAt DateTime @default(now()) @map("created_at")
@@ -216,7 +256,7 @@ model Review {
   id        String   @id @default(cuid())
   userId    String   @map("user_id")
   petId     String   @map("pet_id")
-  rating    Int
+  rating    Int?
   comment   String?
   createdAt DateTime @default(now()) @map("created_at")
 

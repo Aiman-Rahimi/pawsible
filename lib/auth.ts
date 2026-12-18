@@ -1,78 +1,55 @@
-// lib/auth.ts
-import { NextAuthOptions } from "next-auth";
+import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
-import { Role } from "@/types";
+import { clearHits, clientIp, isLimited, recordHit } from "@/lib/rate-limit";
+
+const WINDOW = 15 * 60_000;
+// Compared against when the email is unknown, so a wrong email and a wrong password take the same time.
+const DUMMY_HASH = "$2a$12$CwTycUXWue0Thq9StjUM0uJ8.QfFhKSqvOeBy8ZK8ZQm1k3xhTiFi";
 
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   secret: process.env.NEXTAUTH_SECRET,
-  pages: {
-    signIn: "/auth/login",
-    error:  "/auth/error",
-  },
+  pages: { signIn: "/auth/login", error: "/auth/login" },
   providers: [
     CredentialsProvider({
       name: "credentials",
       credentials: {
-        email:    { label: "Email",    type: "email"    },
+        email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+      async authorize(credentials, req) {
+        const email = credentials?.email?.trim().toLowerCase();
+        const password = credentials?.password;
+        if (!email || !password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
-        if (!user) return null;
+        const byEmail = `login:${email}`;
+        const byIp = `login-ip:${clientIp(req?.headers)}`;
+        if ((await isLimited(byEmail, 5, WINDOW)) || (await isLimited(byIp, 30, WINDOW))) {
+          throw new Error("RateLimited");
+        }
 
-        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!valid) return null;
-
-        return {
-          id:       user.id,
-          name:     user.name,
-          email:    user.email,
-          role:     user.role as Role,
-          points:   user.points,
-          image:    user.avatarUrl ?? undefined,
-        };
+        const user = await prisma.user.findUnique({ where: { email } });
+        const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+        if (!user || !valid) {
+          await Promise.all([recordHit(byEmail), recordHit(byIp)]);
+          return null;
+        }
+        await clearHits(byEmail);
+        return { id: user.id, name: user.name, email: user.email, image: user.avatarUrl ?? undefined };
       },
     }),
   ],
   callbacks: {
+    // Only the id travels in the token. Role and points are read from the database per request (lib/session.ts).
     async jwt({ token, user }) {
-      if (user) {
-        token.id     = user.id;
-        token.role   = (user as any).role;
-        token.points = (user as any).points;
-      }
+      if (user) token.id = user.id;
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
-        (session.user as any).id     = token.id;
-        (session.user as any).role   = token.role;
-        (session.user as any).points = token.points;
-      }
+      if (session.user) (session.user as { id?: string }).id = token.id as string;
       return session;
     },
   },
 };
-
-// Helper: get userId from session (server-side)
-export function getSessionUser(session: any) {
-  return session?.user as {
-    id: string;
-    name: string;
-    email: string;
-    role: Role;
-    points: number;
-  } | undefined;
-}
-
-// Helper: check if user is admin or mod
-export function canModerate(role: Role) {
-  return role === "ADMIN" || role === "MODERATOR";
-}

@@ -1,24 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      fontFamily: {
-        display: ["'Fraunces'", "serif"],
-        body:    ["'Cabinet Grotesk'", "sans-serif"],
-      },
-      colors: {
-        ink:    "#0f0e0c",
-        paper:  "#f5f0e8",
-        cream:  "#ede7d9",
-        accent: "#e8622a",
-        gold:   "#d4a843",
-        muted:  "#6b6560",
-      },
+      fontFamily: { display: ["var(--font-display)"], body: ["var(--font-body)"] },
+      colors: { ink: "#0f3d2e", pink: "#ffc9de", butter: "#ffd84d", mist: "#f3f6f1", line: "#dfe6de", muted: "#55665d" },
     },
   },
   plugins: [],

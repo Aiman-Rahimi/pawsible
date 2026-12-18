@@ -1,0 +1,12 @@
+# Local database for development and tests.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pawsible
+      POSTGRES_PASSWORD: pawsible
+      POSTGRES_DB: pawsible
+    ports: ["127.0.0.1:5544:5432"]
+    volumes: [pawsible-db:/var/lib/postgresql/data, ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/test-db.sql:ro]
+volumes:
+  pawsible-db:
